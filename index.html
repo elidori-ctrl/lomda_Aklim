@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>לומדה אינטראקטיבית - מערכות אקלים כלל עולמיות | כיתה ח'</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#0d1b2a,#1b263b,#415a77);min-height:100vh;color:#e0e0e0;direction:rtl}
+.header{background:linear-gradient(90deg,#1b263b,#415a77);padding:18px 30px;text-align:center;border-bottom:3px solid #e63946;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.header h1{font-size:2rem;color:#fff;text-shadow:2px 2px 4px rgba(0,0,0,.5)}
+.header p{color:#a8d8ea;font-size:.95rem;margin-top:4px}
+.progress-wrap{background:rgba(255,255,255,.08);padding:12px 30px;display:flex;align-items:center;gap:12px}
+.prog-bg{flex:1;height:10px;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#e63946,#f4a261);border-radius:10px;transition:width .5s ease;width:0%}
+.prog-txt{color:#a8d8ea;font-size:.85rem;white-space:nowrap}
+.nav{display:flex;background:rgba(0,0,0,.25);overflow-x:auto;border-bottom:2px solid rgba(255,255,255,.08)}
+.nav-btn{padding:13px 18px;background:none;border:none;color:#a8d8ea;cursor:pointer;font-size:.88rem;white-space:nowrap;transition:all .3s;border-bottom:3px solid transparent;font-family:inherit}
+.nav-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-btn.active{color:#f4a261;border-bottom-color:#f4a261;background:rgba(255,255,255,.05)}
+.main{max-width:960px;margin:0 auto;padding:28px 18px}
+.section{display:none;animation:fadeIn .45s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:24px;margin-bottom:22px;backdrop-filter:blur(8px)}
+.card h2{font-size:1.4rem;color:#f4a261;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3{font-size:1.1rem;color:#a8d8ea;margin:16px 0 8px}
+.card p{line-height:1.75;color:#ccc;margin-bottom:9px}
+.card ul{padding-right:20px;line-height:2;color:#ccc}
+
+/* Climate zone cards */
+.cz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0}
+.cz-card{border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:transform .3s,box-shadow .3s}
+.cz-card:hover{transform:translateY(-5px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.cz-card .em{font-size:2.2rem}
+.cz-card h3{color:rgba(0,0,0,.8);font-size:1rem;margin:8px 0 4px}
+.cz-card p{color:rgba(0,0,0,.65);font-size:.82rem}
+.cz-tropical{background:linear-gradient(135deg,#11998e,#38ef7d)}
+.cz-desert{background:linear-gradient(135deg,#f7971e,#ffd200)}
+.cz-temperate{background:linear-gradient(135deg,#56ab2f,#a8e063)}
+.cz-polar{background:linear-gradient(135deg,#4facfe,#00f2fe)}
+.cz-detail{background:rgba(255,255,255,.07);border-radius:10px;padding:18px;margin-top:12px;display:none;animation:slideD .3s ease}
+.cz-detail.open{display:block}
+@keyframes slideD{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.cz-detail ul{list-style:none;padding:0}
+.cz-detail ul li{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:8px;align-items:flex-start}
+.cz-detail ul li:last-child{border:none}
+.cz-detail ul li::before{content:"◈";color:#f4a261;flex-shrink:0}
+
+/* Diagrams */
+.diagram{background:rgba(0,0,20,.5);border-radius:14px;padding:16px;margin:18px 0;text-align:center}
+.diagram svg{width:100%;max-width:580px}
+
+/* Info boxes */
+.info-box{background:rgba(168,216,234,.1);border-right:4px solid #a8d8ea;border-radius:0 10px 10px 0;padding:14px 18px;margin:13px 0}
+.info-box.warn{background:rgba(244,162,97,.1);border-color:#f4a261}
+.info-box.ok{background:rgba(76,175,80,.1);border-color:#4caf50}
+
+/* Quiz */
+.quiz-box{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:14px;padding:22px;margin:18px 0}
+.quiz-label{font-size:.95rem;color:#f4a261;font-weight:bold;margin-bottom:12px}
+.q-text{font-size:1.05rem;line-height:1.65;margin-bottom:18px;color:#fff}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);border-radius:9px;padding:13px 18px;color:#ddd;cursor:pointer;font-size:.97rem;text-align:right;transition:all .2s;font-family:inherit;direction:rtl}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.14);border-color:#a8d8ea;color:#fff}
+.opt.correct{background:rgba(76,175,80,.28);border-color:#4caf50;color:#a5d6a7}
+.opt.wrong{background:rgba(244,67,54,.25);border-color:#f44336;color:#ef9a9a}
+.opt.show-correct{background:rgba(76,175,80,.15);border-color:#4caf50}
+.feedback{margin-top:18px;padding:18px;border-radius:10px;display:none;animation:fadeIn .3s ease}
+.feedback.show{display:block}
+.feedback.fb-ok{background:rgba(76,175,80,.18);border:2px solid #4caf50}
+.feedback.fb-err{background:rgba(244,67,54,.13);border:2px solid #f44336}
+.fb-icon{font-size:1.4rem}
+.fb-title{font-size:1rem;font-weight:bold;margin:4px 0}
+.fb-text{line-height:1.7;color:#ccc}
+
+/* Buttons */
+.btn{background:linear-gradient(135deg,#e63946,#415a77);border:none;border-radius:9px;padding:11px 26px;color:#fff;font-size:.97rem;cursor:pointer;margin-top:13px;transition:all .3s;font-family:inherit}
+.btn:hover{transform:translateY(-2px);box-shadow:0 5px 18px rgba(230,57,70,.4)}
+
+/* City selector & chart */
+.city-sel{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.city-btn{padding:9px 18px;border-radius:22px;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);color:#ddd;cursor:pointer;font-size:.88rem;transition:all .3s;font-family:inherit}
+.city-btn:hover{border-color:#f4a261;color:#f4a261}
+.city-btn.active{background:#f4a261;color:#000;border-color:#f4a261;font-weight:bold}
+.chart-wrap{position:relative;height:290px;margin:18px 0}
+
+/* Table */
+.tbl{width:100%;border-collapse:collapse;margin:13px 0;font-size:.9rem}
+.tbl th{background:rgba(244,162,97,.2);color:#f4a261;padding:11px;border:1px solid rgba(255,255,255,.1)}
+.tbl td{padding:9px 11px;border:1px solid rgba(255,255,255,.1);color:#ccc}
+.tbl tr:hover td{background:rgba(255,255,255,.04)}
+
+/* Score */
+.score-wrap{text-align:center;padding:28px;background:rgba(255,255,255,.05);border-radius:14px;margin:18px 0}
+.score-ring{width:140px;height:140px;border-radius:50%;background:conic-gradient(#4caf50 0% var(--p,0%),rgba(255,255,255,.1) var(--p,0%) 100%);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.score-inner{width:112px;height:112px;border-radius:50%;background:#1b263b;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-num{font-size:2.4rem;font-weight:bold;color:#f4a261}
+.score-sub{font-size:.78rem;color:#a8d8ea}
+
+@media(max-width:600px){
+.header h1{font-size:1.4rem}
+.main{padding:12px}
+.cz-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌍 מערכות אקלים כלל עולמיות</h1>
+  <p>לומדה אינטראקטיבית לכיתה ח' &nbsp;|&nbsp; מבדק מס' 3 – מחזור המים ותופעות מזג אוויר</p>
+</div>
+
+<div class="progress-wrap">
+  <span class="prog-txt">התקדמות:</span>
+  <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+  <span class="prog-txt" id="progTxt">0%</span>
+</div>
+
+<div class="nav" id="mainNav">
+  <button class="nav-btn active" onclick="goTo('s-intro')">🏠 פתיחה</button>
+  <button class="nav-btn" onclick="goTo('s-zones')">🌡️ רצועות אקלים</button>
+  <button class="nav-btn" onclick="goTo('s-clim')">📊 קלימוגרף</button>
+  <button class="nav-btn" onclick="goTo('s-air')">🌀 מחזור האוויר</button>
+  <button class="nav-btn" onclick="goTo('s-local')">🏔️ גורמים מקומיים</button>
+  <button class="nav-btn" onclick="goTo('s-change')">🌡️ שינויי אקלים</button>
+  <button class="nav-btn" onclick="goTo('s-quiz')">📝 מבדק סיכום</button>
+</div>
+
+<div class="main">
+
+<!-- ============================================================ INTRO -->
+<div class="section active" id="s-intro">
+  <div class="card">
+    <h2>👋 ברוכים הבאים ללומדה!</h2>
+    <p>בלומדה זו תלמדו על <strong>מערכות אקלים כלל עולמיות</strong> – אחד הנושאים המרתקים בגיאוגרפיה של כיתה ח'.</p>
+    <p>הלומדה כוללת <strong>הקנייה, תרגול, פידבקים מפורטים</strong> ומבדק סיכום בסוף.</p>
+    <div class="info-box">
+      <strong>📚 מה נלמד?</strong>
+      <ul style="margin-top:8px">
+        <li>🌍 4 רצועות האקלים העיקריות</li>
+        <li>📊 קריאת קלימוגרפים</li>
+        <li>🌀 מחזור האוויר הגלובלי</li>
+        <li>🏔️ גורמי אקלים מקומיים</li>
+        <li>🌡️ שינויי אקלים</li>
+      </ul>
+    </div>
+    <button class="btn" onclick="goTo('s-zones')">בואו נתחיל ←</button>
+  </div>
+
+  <div class="card">
+    <h2>🔑 מושג יסוד: מזג אוויר vs. אקלים</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0">
+      <div style="background:rgba(230,57,70,.15);border:2px solid #e63946;border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:2rem">⛈️</div>
+        <h3 style="color:#e63946;margin:8px 0">מזג אוויר</h3>
+        <p style="font-size:.9rem">מצב האטמוספרה <strong>עכשיו</strong> – היום, מחר, השבוע</p>
+        <p style="font-size:.85rem;color:#aaa">"היום גשום וקר בירושלים"</p>
+      </div>
+      <div style="background:rgba(76,175,80,.15);border:2px solid #4caf50;border-radius:10px;padding:16px;text-align:center">
+        <div style="font-size:2rem">🌤️</div>
+        <h3 style="color:#4caf50;margin:8px 0">אקלים</h3>
+        <p style="font-size:.9rem">הממוצע הרב-שנתי (30+ שנה) של תופעות מזג האוויר</p>
+        <p style="font-size:.85rem;color:#aaa">"בישראל חורף גשום בממוצע"</p>
+      </div>
+    </div>
+    <div class="info-box warn">💡 <strong>כלל להבחנה:</strong> אקלים = ממוצע של עשרות שנים. מזג אוויר = מה קורה עכשיו.</div>
+  </div>
+</div>
+
+<!-- ============================================================ CLIMATE ZONES -->
+<div class="section" id="s-zones">
+  <div class="card">
+    <h2>🌍 רצועות האקלים העיקריות</h2>
+    <p>חלוקת קרינת השמש בכדור הארץ אינה שווה – אזורים קרובים לקו המשווה מקבלים <strong>יותר קרינה</strong>, ואזורים קרובים לקטבים – <strong>פחות</strong>. זה יוצר 4 רצועות אקלים עיקריות.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 580 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="580" height="320" fill="#080820" rx="12"/>
+        <!-- bands -->
+        <rect x="0" y="0"   width="580" height="46" fill="#4facfe" opacity=".65"/>
+        <rect x="0" y="46"  width="580" height="56" fill="#56ab2f" opacity=".65"/>
+        <rect x="0" y="102" width="580" height="38" fill="#f7971e" opacity=".7"/>
+        <rect x="0" y="140" width="580" height="40" fill="#11998e" opacity=".7"/>
+        <rect x="0" y="180" width="580" height="38" fill="#f7971e" opacity=".7"/>
+        <rect x="0" y="218" width="580" height="56" fill="#56ab2f" opacity=".65"/>
+        <rect x="0" y="274" width="580" height="46" fill="#4facfe" opacity=".65"/>
+        <!-- equator -->
+        <line x1="0" y1="160" x2="580" y2="160" stroke="#ff6b6b" stroke-width="2.5" stroke-dasharray="7,4"/>
+        <!-- labels left -->
+        <text x="10" y="22"  fill="white" font-size="12" font-weight="bold">קוטב צפוני (90°N)</text>
+        <text x="10" y="78"  fill="white" font-size="12" font-weight="bold">ממוזג (40°-60°N)</text>
+        <text x="10" y="124" fill="white" font-size="12" font-weight="bold">סובטרופי-מדברי (20°-30°N)</text>
+        <text x="10" y="155" fill="#ff6b6b" font-size="12" font-weight="bold">קו המשווה — טרופי (0°-20°)</text>
+        <text x="10" y="200" fill="white" font-size="12" font-weight="bold">סובטרופי-מדברי (20°-30°S)</text>
+        <text x="10" y="252" fill="white" font-size="12" font-weight="bold">ממוזג (40°-60°S)</text>
+        <text x="10" y="296" fill="white" font-size="12" font-weight="bold">קוטב דרומי (90°S)</text>
+        <!-- arrows air -->
+        <text x="520" y="155" fill="#38ef7d" font-size="20" font-weight="bold">↑</text>
+        <text x="500" y="170" fill="#38ef7d" font-size="11">אוויר עולה</text>
+        <text x="520" y="122" fill="#ffd200" font-size="20" font-weight="bold">↓</text>
+        <text x="500" y="107" fill="#ffd200" font-size="11">אוויר יורד</text>
+        <text x="520" y="200" fill="#ffd200" font-size="20" font-weight="bold">↓</text>
+      </svg>
+      <p style="color:#a8d8ea;font-size:.82rem;margin-top:8px">רצועות האקלים לפי קווי הרוחב | חצים מציינים כיוון תנועת האוויר</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📖 לחצו על כל רצועה ללמוד עליה</h2>
+    <div class="cz-grid">
+      <div class="cz-card cz-tropical" onclick="toggleDetail('d-tropical')"><div class="em">🌴</div><h3>אקלים טרופי</h3><p>0°-20° | קו המשווה</p></div>
+      <div class="cz-card cz-desert"   onclick="toggleDetail('d-desert')"><div class="em">🏜️</div><h3>סובטרופי-מדברי</h3><p>20°-30°</p></div>
+      <div class="cz-card cz-temperate" onclick="toggleDetail('d-temperate')"><div class="em">🌿</div><h3>אקלים ממוזג</h3><p>30°-60°</p></div>
+      <div class="cz-card cz-polar"    onclick="toggleDetail('d-polar')"><div class="em">❄️</div><h3>אקלים קוטבי</h3><p>מעל 60°</p></div>
+    </div>
+
+    <div id="d-tropical" class="cz-detail">
+      <h3 style="color:#38ef7d">🌴 אקלים טרופי</h3>
+      <ul>
+        <li>טמפרטורות גבוהות <strong>כל השנה</strong> – לא יורדות מתחת ל-18°C</li>
+        <li>גשמים רבים כל השנה – כמות משקעים גדולה מאוד (2,000+ מ"מ)</li>
+        <li>אין עונות מובהקות – הבדל קטן מאוד בין חודשים</li>
+        <li>דוגמה: <strong>מנאוס, ברזיל</strong> – לב יערות הגשם האמזוניים</li>
+        <li>הסיבה: קרינת שמש ישירה → אוויר עולה → עננים ומשקעים</li>
+      </ul>
+    </div>
+    <div id="d-desert" class="cz-detail">
+      <h3 style="color:#ffd200">🏜️ אקלים סובטרופי-מדברי</h3>
+      <ul>
+        <li><strong>כמעט ואינם מתפתחים עננים</strong> – כמות משקעים נמוכה מאוד</li>
+        <li>חם ויבש מאוד, עם פערי טמפרטורה גדולים בין יום ולילה</li>
+        <li>הסיבה: אוויר <strong>יורד</strong> מגובה ומתחמם → אינו יוצר עננים</li>
+        <li>דוגמה: <strong>קהיר, מצרים</strong> – מדבר הסהרה | אילת – ישראל</li>
+      </ul>
+    </div>
+    <div id="d-temperate" class="cz-detail">
+      <h3 style="color:#a8e063">🌿 אקלים ממוזג</h3>
+      <ul>
+        <li>יש <strong>4 עונות ברורות</strong>: אביב, קיץ, סתיו, חורף</li>
+        <li>טמפרטורות נוחות, לא קיצוניות (לא חם מדי, לא קר מדי)</li>
+        <li>גשמים עונתיים – בעיקר בחורף (ים-תיכוני) או כל השנה</li>
+        <li>דוגמה: <strong>לונדון, בריטניה</strong> – 4 עונות ברורות</li>
+      </ul>
+    </div>
+    <div id="d-polar" class="cz-detail">
+      <h3 style="color:#00f2fe">❄️ אקלים קוטבי</h3>
+      <ul>
+        <li>קר כל השנה – <strong>טמפרטורות לא עולות על 10°C</strong></li>
+        <li>כמות משקעים נמוכה (בעיקר שלג)</li>
+        <li>עונת קיץ קצרה מאוד (אם בכלל)</li>
+        <li>דוגמה: <strong>גוטהוב, גרנלנד</strong> – 2 עונות בלבד</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Quiz 1 -->
+  <div class="card">
+    <h2>✏️ תרגול – זיהוי סוגי אקלים</h2>
+
+    <div class="quiz-box" id="qz-cz1">
+      <div class="quiz-label">שאלה 1/3</div>
+      <div class="q-text">מהו סוג האקלים שבו <strong>יורדים גשמים כל השנה והטמפרטורות אינן יורדות מתחת ל-18°C</strong>?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz1','fb-cz1',false,'אקלים קוטבי מאופיין בקור קיצוני – הפוך לגמרי!')">א. קוטבי</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz1','fb-cz1',false,'סובטרופי-מדברי כמעט ואין בו גשמים – הפוך לגמרי!')">ב. סובטרופי-מדברי</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cz1','fb-cz1',true,'מצוין! האקלים הטרופי: גשמים כל השנה וחום מתמיד מעל 18°C. זהו אקלים יערות הגשם – כמו יערות האמזון בברזיל!')">ג. טרופי</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz1','fb-cz1',false,'בממוזג יש 4 עונות עם גשמים עונתיים, לא כל השנה בעוצמה כזאת.')">ד. ממוזג</button>
+      </div>
+      <div class="feedback" id="fb-cz1"></div>
+    </div>
+
+    <div class="quiz-box" id="qz-cz2">
+      <div class="quiz-label">שאלה 2/3</div>
+      <div class="q-text">באיזה סוג אקלים <strong>כמעט שלא מתפתחים עננים ולא יורדים משקעים</strong>?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz2','fb-cz2',false,'בטרופי יש גשמים רבים – הפוך לגמרי!')">א. טרופי</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cz2','fb-cz2',true,'נכון! בסובטרופי-מדברי האוויר יורד מגובה ומתחמם → אינו יוצר עננים. לכן המדבריות הגדולים (סהרה, ערב) נמצאים בקווי רוחב 20°-30°!')">ב. סובטרופי-מדברי</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz2','fb-cz2',false,'בממוזג יש גשמים עונתיים.')">ג. ממוזג</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz2','fb-cz2',false,'בקוטבי יש משקעים (שלג), אם כי לא בכמות גדולה.')">ד. קוטבי</button>
+      </div>
+      <div class="feedback" id="fb-cz2"></div>
+    </div>
+
+    <div class="quiz-box" id="qz-cz3">
+      <div class="quiz-label">שאלה 3/3</div>
+      <div class="q-text">נורווגיה נמצאת בקווי רוחב גבוהים מאוד (מעל לחוג הארקטי), אך אקלימה לאורך החוף הוא ממוזג. מה הסיבה?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz3','fb-cz3',false,'צורת המדינה (צרה וארוכה) לא קובעת אקלים.')">א. נורווגיה היא מדינה צרה וארוכה</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz3','fb-cz3',false,'סמיכות ליבשת לא מסבירה זאת – בפנים היבשה האקלים יבשתי ולא ממוזג.')">ב. נורווגיה צמודה ליבשת אירופה</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cz3','fb-cz3',false,'קרבה לחוף משפיעה, אך הסיבה המרכזית היא זרם הגולף החם.')">ג. מקור הלחות לאורך חופי הים</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cz3','fb-cz3',true,'מצוין! זרם הגולף – זרם ים חם ממפרץ מקסיקו – זורם לאורך חופי נורווגיה ומחמם את האקלים. זוהי דוגמה נהדרת לגורם אקלים מקומי שמשנה לחלוטין את מה שהיינו מצפים לפי קו הרוחב!')">ד. זרם הגולף – זרם ים חם זורם לאורך החוף</button>
+      </div>
+      <div class="feedback" id="fb-cz3"></div>
+      <button class="btn" id="btn-cz-next" style="display:none" onclick="goTo('s-clim')">המשך לקלימוגרף ←</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ CLIMATOGRAPH -->
+<div class="section" id="s-clim">
+  <div class="card">
+    <h2>📊 מה זה קלימוגרף?</h2>
+    <p>קלימוגרף הוא גרף המציג <strong>שני נתונים אקלימיים</strong> יחד, לאורך 12 חודשי השנה:</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0">
+      <div style="background:rgba(79,172,254,.15);border:2px solid #4facfe;border-radius:9px;padding:14px;text-align:center">
+        <div style="font-size:1.8rem">📊</div>
+        <strong style="color:#4facfe">עמודות כחולות</strong>
+        <p style="font-size:.88rem;margin-top:6px">כמות משקעים (מ"מ) – ציר ימין</p>
+      </div>
+      <div style="background:rgba(230,57,70,.15);border:2px solid #e63946;border-radius:9px;padding:14px;text-align:center">
+        <div style="font-size:1.8rem">📈</div>
+        <strong style="color:#e63946">קו אדום</strong>
+        <p style="font-size:.88rem;margin-top:6px">טמפרטורה ממוצעת (°C) – ציר שמאל</p>
+      </div>
+    </div>
+    <div class="info-box warn">
+      💡 <strong>טיפ:</strong> ממשרע הטמפרטורה (הבדל בין החודש החם לקר) ניתן להבין מיד את סוג האקלים. משרע קטן = טרופי; גדול = קוטבי או יבשתי.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🌆 קלימוגרפים של 4 ערים – לחצו על עיר</h2>
+    <div class="city-sel">
+      <button class="city-btn active" onclick="showCity('london',this)">לונדון 🇬🇧</button>
+      <button class="city-btn" onclick="showCity('manaus',this)">מנאוס 🇧🇷</button>
+      <button class="city-btn" onclick="showCity('gothab',this)">גוטהוב 🇬🇱</button>
+      <button class="city-btn" onclick="showCity('cairo',this)">קהיר 🇪🇬</button>
+    </div>
+    <div class="info-box" id="city-desc-box"><strong>לונדון, בריטניה</strong> – אקלים ממוזג | 4 עונות ברורות</div>
+    <div class="chart-wrap"><canvas id="climChart"></canvas></div>
+    <table class="tbl">
+      <tr><th>פרמטר</th><th id="cityCol">לונדון</th></tr>
+      <tr><td>כמות משקעים שנתית</td><td id="s-precip">~600 מ"מ</td></tr>
+      <tr><td>העונה הגשומה</td><td id="s-rainy">כל השנה</td></tr>
+      <tr><td>טמפרטורת החודש החם</td><td id="s-hot">18°C (יולי-אוגוסט)</td></tr>
+      <tr><td>טמפרטורת החודש הקר</td><td id="s-cold">3-4°C (ינואר)</td></tr>
+      <tr><td>משרע טמפרטורה</td><td id="s-range">14°</td></tr>
+      <tr><td>סוג אקלים</td><td id="s-type">ממוזג</td></tr>
+      <tr><td>מספר עונות</td><td id="s-seasons">4 עונות</td></tr>
+    </table>
+  </div>
+
+  <!-- Climatograph quiz -->
+  <div class="card">
+    <h2>✏️ תרגול – קריאת קלימוגרף</h2>
+
+    <div class="quiz-box" id="qz-cl1">
+      <div class="quiz-label">שאלה 1/2 – לגבי קהיר, מצרים</div>
+      <div class="q-text">מה כמות המשקעים השנתית הממוצעת בקהיר?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl1','fb-cl1',false,'600 מ&quot;מ – זו לונדון (ממוזג).')">א. כ-600 מ"מ</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl1','fb-cl1',false,'2,000 מ&quot;מ – זו מנאוס (טרופי).')">ב. כ-2,000 מ"מ</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl1','fb-cl1',false,'540 מ&quot;מ – זו גוטהוב (קוטבי).')">ג. כ-540 מ"מ</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cl1','fb-cl1',true,'נכון! קהיר = ~30 מ&quot;מ בשנה בלבד! השוו לתל אביב (~550 מ&quot;מ). קהיר נמצאת בלב מדבר סהרה, בגלל האוויר היורד בקו רוחב 30°N.')">ד. כ-30 מ"מ</button>
+      </div>
+      <div class="feedback" id="fb-cl1"></div>
+    </div>
+
+    <div class="quiz-box" id="qz-cl2">
+      <div class="quiz-label">שאלה 2/2 – השוואה בין ערים</div>
+      <div class="q-text">באיזו עיר <strong>משרע הטמפרטורה הגדול ביותר</strong>?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl2','fb-cl2',false,'לונדון: 18°-3°=15°. לא הגדול ביותר.')">א. לונדון</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl2','fb-cl2',false,'מנאוס: 29°-27°=2° בלבד! האקלים הטרופי יציב לחלוטין.')">ב. מנאוס</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cl2','fb-cl2',true,'נכון! גוטהוב: 7°-(-9°)=16°. האקלים הקוטבי מאופיין בניגוד קיצוני בין קיץ לחורף. השוו למנאוס שיש לו משרע של 2° בלבד!')">ג. גוטהוב</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cl2','fb-cl2',false,'קהיר: 29°-14°=15°. קרוב אבל לא הגדול.')">ד. קהיר</button>
+      </div>
+      <div class="feedback" id="fb-cl2"></div>
+      <button class="btn" id="btn-cl-next" style="display:none" onclick="goTo('s-air')">המשך למחזור האוויר ←</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ AIR CIRCULATION -->
+<div class="section" id="s-air">
+  <div class="card">
+    <h2>🌀 מחזור האוויר הגלובלי</h2>
+    <p>הבנת מחזור האוויר מסבירה <strong>מדוע רצועות האקלים נמצאות בדיוק היכן שהן</strong>.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg">
+        <rect width="560" height="280" fill="#080820" rx="12"/>
+        <!-- bands -->
+        <rect x="10" y="10"  width="540" height="36" fill="rgba(79,172,254,.3)" rx="5"/>
+        <rect x="10" y="46"  width="540" height="44" fill="rgba(86,171,47,.3)"  rx="5"/>
+        <rect x="10" y="90"  width="540" height="30" fill="rgba(247,151,30,.35)" rx="5"/>
+        <rect x="10" y="120" width="540" height="40" fill="rgba(17,153,142,.35)" rx="5"/>
+        <rect x="10" y="160" width="540" height="30" fill="rgba(247,151,30,.35)" rx="5"/>
+        <rect x="10" y="190" width="540" height="44" fill="rgba(86,171,47,.3)"  rx="5"/>
+        <rect x="10" y="234" width="540" height="36" fill="rgba(79,172,254,.3)" rx="5"/>
+        <!-- labels -->
+        <text x="18" y="32"  fill="#4facfe" font-size="11" font-weight="bold">קוטב צפוני 90° – קר וקפוא</text>
+        <text x="18" y="72"  fill="#a8e063" font-size="11" font-weight="bold">ממוזג 40°-60° – אוויר עולה ← גשם</text>
+        <text x="18" y="108" fill="#ffd200" font-size="11" font-weight="bold">סובטרופי 20°-30° – אוויר יורד ← יבש / מדבר</text>
+        <text x="18" y="143" fill="#38ef7d" font-size="11" font-weight="bold">טרופי 0°-20° – אוויר עולה ← גשמי!</text>
+        <text x="18" y="178" fill="#ffd200" font-size="11" font-weight="bold">סובטרופי 20°-30°S – אוויר יורד ← יבש / מדבר</text>
+        <text x="18" y="212" fill="#a8e063" font-size="11" font-weight="bold">ממוזג 40°-60°S – אוויר עולה ← גשם</text>
+        <text x="18" y="255" fill="#4facfe" font-size="11" font-weight="bold">קוטב דרומי 90°S – קר וקפוא</text>
+        <!-- arrows -->
+        <text x="510" y="143" fill="#38ef7d" font-size="22">↑</text>
+        <text x="510" y="108" fill="#ffd200" font-size="22">↓</text>
+        <text x="510" y="178" fill="#ffd200" font-size="22">↓</text>
+        <text x="510" y="72"  fill="#a8e063" font-size="22">↑</text>
+        <text x="510" y="212" fill="#a8e063" font-size="22">↑</text>
+        <!-- equator line -->
+        <line x1="10" y1="140" x2="550" y2="140" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="6,4"/>
+      </svg>
+    </div>
+
+    <div class="info-box ok">
+      <strong>🔑 הכלל המרכזי:</strong><br>
+      🌡️ אוויר <strong>חם עולה</strong> → מתקרר → יוצר עננים ומשקעים<br>
+      ❄️ אוויר <strong>קר יורד</strong> → מתחמם → יבש, לא יוצר עננים
+    </div>
+
+    <h3>1️⃣ באזור קו המשווה (0°)</h3>
+    <p>קרינת שמש חזקה → האוויר מתחמם → נעשה קל → <strong>עולה למעלה</strong> → מתקרר → עננים ומשקעים רבים → <strong>יערות גשם טרופיים!</strong></p>
+
+    <h3>2️⃣ בקווי הרוחב 20°-30°</h3>
+    <p>האוויר שעלה בקו המשווה עשה דרכו צפונה/דרומה, התקרר והתייבש, ועכשיו <strong>יורד חזרה</strong> לפני השטח → מתחמם שוב → יבש מאוד → <strong>המדבריות הגדולים!</strong></p>
+  </div>
+
+  <div class="card">
+    <h2>✏️ תרגול – מחזור האוויר</h2>
+    <div class="quiz-box" id="qz-ac1">
+      <div class="quiz-label">שאלה: סדר ההתרחשות באזור קו המשווה</div>
+      <div class="q-text">סמן את ההיגד הנכון לגבי האוויר באזור קו המשווה (0°):</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-ac1','fb-ac1',false,'האוויר עולה בקו המשווה, לא בקו 60°.')">א. האוויר עולה בקו רוחב 60° ושוקע בקו הרוחב 30°</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-ac1','fb-ac1',false,'האוויר בקו המשווה קל (כי חם), לא כבד. אוויר קר הוא הכבד.')">ב. האוויר בקו המשווה כבד מאוד בשל הטמפרטורה</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-ac1','fb-ac1',false,'לאחר שוקע ב-30° האוויר חוזר לקו המשווה בגובה נמוך, לא ממשיך צפונה.')">ג. האוויר מתפשט, מתקרר, וחוזר ונע צפונה ודרומה</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-ac1','fb-ac1',true,'מצוין! זהו תיאור מדויק של תא הדלי (Hadley Cell): אוויר מתחמם ועולה בקו המשווה → שוקע ב-20°-30° → זורם חזרה בגובה נמוך לכיוון המשווה. זה מסביר למה בקו המשווה גשום ובין 20°-30° מדברי!')">ד. האוויר מתחמם ועולה, שוקע ב-20°-30°, וחוזר לקו המשווה</button>
+      </div>
+      <div class="feedback" id="fb-ac1"></div>
+      <button class="btn" id="btn-ac-next" style="display:none" onclick="goTo('s-local')">המשך לגורמים מקומיים ←</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ LOCAL FACTORS -->
+<div class="section" id="s-local">
+  <div class="card">
+    <h2>🏔️ גורמי אקלים מקומיים</h2>
+    <p>לפעמים האקלים של מקום <strong>שונה מהצפוי</strong> לפי קו הרוחב שלו. הסיבה: גורמים מקומיים!</p>
+    <div class="info-box warn">⚠️ <strong>רצועות האקלים הכלל-עולמיות אינן רצופות</strong> – בגלל השפעת הגורמים המקומיים.</div>
+
+    <h3>1. 🌊 קרבה לחוף הים</h3>
+    <p>הים מתחמם ומתקרר <strong>לאט</strong> יותר מהיבשה → אזורי חוף: טמפרטורות מתונות ופחות קיצוניות.</p>
+    <p>📍 <strong>תל אביב</strong> – קרובה לים, טמפרטורות ממוצעות לאורך כל השנה.</p>
+
+    <h3>2. 🏔️ גובה טופוגרפי</h3>
+    <p>ככל שעולים גבוה יותר – הטמפרטורה יורדת (~6°C לכל 1,000 מ'). גם כמות המשקעים עולה.</p>
+    <p>📍 <strong>ירושלים, צפת</strong> – גבוהות → קרות יותר ויותר גשם. 📍 <strong>הרי ההימלאיה (נפאל)</strong> – שלג רוב השנה.</p>
+
+    <h3>3. 🌂 אזור צל גשם</h3>
+    <p>אוויר לח עולה על הר → מוריד גשם בצד הרוח (windward). בצד השני (leeward) – <strong>יבש!</strong></p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 480 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="480" height="190" fill="#080820" rx="12"/>
+        <rect x="0" y="155" width="480" height="35" fill="#5d4037"/>
+        <polygon points="195,30 90,155 300,155" fill="#795548"/>
+        <polygon points="195,30 190,50 200,50" fill="white" opacity=".7"/>
+        <!-- Rain left -->
+        <text x="35" y="85" fill="#4facfe" font-size="28">🌧️</text>
+        <text x="30" y="120" fill="#4facfe" font-size="12" font-weight="bold">גשום</text>
+        <text x="22" y="135" fill="#4facfe" font-size="10">צד הרוח</text>
+        <!-- Sun right -->
+        <text x="330" y="85" fill="#ffd200" font-size="28">☀️</text>
+        <text x="330" y="120" fill="#ffd200" font-size="12" font-weight="bold">יבש</text>
+        <text x="322" y="135" fill="#ffd200" font-size="10">צל גשם</text>
+        <!-- Wind -->
+        <text x="8" y="112" fill="white" font-size="16">→</text>
+        <text x="5" y="100" fill="white" font-size="10">רוח לחה</text>
+        <!-- Air curve -->
+        <path d="M75,95 Q195,15 315,95" stroke="#a8d8ea" stroke-width="2" fill="none" stroke-dasharray="5,4"/>
+        <text x="195" y="50" fill="#a8d8ea" font-size="10" text-anchor="middle">אוויר עולה</text>
+        <text x="195" y="62" fill="#a8d8ea" font-size="10" text-anchor="middle">→ גשם ←</text>
+        <text x="240" y="175" fill="white" font-size="12" text-anchor="middle" font-weight="bold">עיקרון צל הגשם</text>
+      </svg>
+    </div>
+    <p>📍 <strong>עין גדי</strong> – ממזרח להרי יהודה, בצל גשם → חם ויבש.</p>
+
+    <h3>4. 🌊 זרמי ים</h3>
+    <p>זרמים <strong>חמים</strong> → מחממים. זרמים <strong>קרים</strong> → מקררים.</p>
+    <p>📍 <strong>זרם הגולף</strong> → מחמם חופי נורווגיה ובריטניה. 📍 <strong>חוף מזרח ארה"ב</strong> – שני זרמים נפגשים → ערפל.</p>
+
+    <h3>5. 🏙️ יבשתי-פנימי</h3>
+    <p>אזורים בלב יבשה (רחוק מהים) – טמפרטורות קיצוניות: קיץ חם מאוד, חורף קר מאוד.</p>
+  </div>
+
+  <div class="card">
+    <h2>✏️ תרגול – זיהוי גורמי אקלים</h2>
+
+    <div class="quiz-box" id="qz-lf1">
+      <div class="quiz-label">שאלה 1/2</div>
+      <div class="q-text">בצפת – כמות המשקעים גבוהה והטמפרטורות נמוכות יחסית. מהו הגורם?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf1','fb-lf1',false,'קו רוחב – גורם עולמי, אבל כל ישראל באותו קו רוחב בערך.')">א. גורם עולמי: קו רוחב</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf1','fb-lf1',false,'זרמי ים – מסביר ערפל, לא כמות גשם גבוהה+קור.')">ב. גורם מקומי: זרמי ים נפגשים</button>
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-lf1','fb-lf1',true,'נכון! צפת גבוהה כ-900 מטר. הגובה הטופוגרפי גורם ל: (1) טמפרטורות נמוכות יותר, (2) יותר משקעים – האוויר עולה ומתקרר. לכן צפת גשומה וקרה יחסית לשאר ישראל!')">ג. גורם מקומי: גובה טופוגרפי</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf1','fb-lf1',false,'צל גשם → מחסור במשקעים. הפוך ממה שמתואר בצפת.')">ד. גורם מקומי: אזור צל גשם</button>
+      </div>
+      <div class="feedback" id="fb-lf1"></div>
+    </div>
+
+    <div class="quiz-box" id="qz-lf2">
+      <div class="quiz-label">שאלה 2/2</div>
+      <div class="q-text">באילת – חם כל השנה ולא יורדים משקעים. מהו הגורם העיקרי?</div>
+      <div class="opts">
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-lf2','fb-lf2',true,'מצוין! אילת בקו רוחב 29°N – בדיוק בפס הסובטרופי-המדברי (20°-30°). האוויר היורד שם מונע היווצרות עננים ומשקעים. זהו גורם עולמי!')">א. גורם עולמי: קו רוחב (אזור סובטרופי-מדברי)</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf2','fb-lf2',false,'גובה טופוגרפי – אילת נמצאת בגובה נמוך, ליד הים האדום.')">ב. גורם מקומי: גובה טופוגרפי</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf2','fb-lf2',false,'צל גשם – יכול להשפיע, אך הגורם העיקרי הוא קו הרוחב.')">ג. גורם מקומי: צל גשם</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-lf2','fb-lf2',false,'סמוך לחוף – נכון שאילת ליד ים אדום, אבל זה לא מסביר את היובש הקיצוני.')">ד. גורם מקומי: סמוך לחוף הים</button>
+      </div>
+      <div class="feedback" id="fb-lf2"></div>
+      <button class="btn" id="btn-lf-next" style="display:none" onclick="goTo('s-change')">המשך לשינויי אקלים ←</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ CLIMATE CHANGE -->
+<div class="section" id="s-change">
+  <div class="card">
+    <h2>🌡️ שינויי אקלים</h2>
+    <p>האקלים בכדור הארץ משתנה – וזה אחד האתגרים הגדולים ביותר של דורכם!</p>
+
+    <h3>🏭 אפקט החממה המוגבר</h3>
+    <p>גזי חממה (CO₂, מתאן) "לוכדים" חום באטמוספרה. עם הגברת פעילות האדם – כמות הגזים עולה → הפלנטה מתחממת.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
+      <div style="background:rgba(76,175,80,.12);border:2px solid #4caf50;border-radius:9px;padding:14px">
+        <strong style="color:#4caf50">✅ אפקט חממה טבעי</strong>
+        <p style="font-size:.88rem;margin-top:6px">תהליך טבעי – מאפשר חיים על כדור הארץ (מחמם את הפלנטה ב-~33°C )</p>
+      </div>
+      <div style="background:rgba(230,57,70,.12);border:2px solid #e63946;border-radius:9px;padding:14px">
+        <strong style="color:#e63946">⚠️ אפקט חממה מוגבר</strong>
+        <p style="font-size:.88rem;margin-top:6px">תוצאה של פעילות האדם – גורם להתחממות גלובלית ושינויי אקלים</p>
+      </div>
+    </div>
+
+    <h3>🧊 המסת קרחונים</h3>
+    <p>ההתחממות הגלובלית גורמת להמסת הקרחונים. בין 1979 ל-2005 – שטח הקרח הארקטי קטן משמעותית.</p>
+
+    <div class="diagram">
+      <svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+        <rect width="500" height="200" fill="#080820" rx="12"/>
+        <!-- 1979 -->
+        <rect x="20" y="20" width="210" height="160" fill="#0d2137" rx="8"/>
+        <text x="125" y="42" fill="white" font-size="13" text-anchor="middle" font-weight="bold">1979</text>
+        <circle cx="125" cy="115" r="55" fill="#4facfe" opacity=".6"/>
+        <circle cx="125" cy="115" r="65" fill="none" stroke="#4facfe" stroke-width="2" opacity=".4"/>
+        <text x="125" y="118" fill="white" font-size="11" text-anchor="middle">קרח גדול</text>
+        <text x="125" y="132" fill="white" font-size="10" text-anchor="middle">שטח: 7.2 מ' קמ"ר</text>
+        <!-- 2005 -->
+        <rect x="270" y="20" width="210" height="160" fill="#0d2137" rx="8"/>
+        <text x="375" y="42" fill="#e63946" font-size="13" text-anchor="middle" font-weight="bold">2005</text>
+        <circle cx="375" cy="115" r="35" fill="#4facfe" opacity=".5"/>
+        <circle cx="375" cy="115" r="45" fill="none" stroke="#e63946" stroke-width="2" stroke-dasharray="5,3"/>
+        <text x="375" y="112" fill="white" font-size="11" text-anchor="middle">קרח קטן יותר</text>
+        <text x="375" y="126" fill="white" font-size="10" text-anchor="middle">שטח: 5.3 מ' קמ"ר</text>
+        <text x="375" y="168" fill="#e63946" font-size="11" text-anchor="middle">ירידה של ~25%!</text>
+        <!-- arrow -->
+        <text x="248" y="118" fill="#f4a261" font-size="22">→</text>
+        <text x="242" y="105" fill="#f4a261" font-size="9">התחממות</text>
+      </svg>
+    </div>
+
+    <div class="info-box warn">
+      ⚠️ <strong>חשוב להבחין:</strong> "חור" בשכבת האוזון ≠ אפקט חממה. אלו שתי בעיות סביבתיות <em>שונות</em>!<br>
+      • חור אוזון → נגרם מגזי CFC (פראונים) → פגיעה בהגנה מקרינת UV<br>
+      • אפקט חממה מוגבר → נגרם מ-CO₂ ומתאן → התחממות גלובלית
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>✏️ תרגול – שינויי אקלים</h2>
+    <div class="quiz-box" id="qz-cc1">
+      <div class="quiz-label">שאלה: המסת קרחונים</div>
+      <div class="q-text">מה גרם לצמצום שטח הקרחונים בין 1979 ל-2005?</div>
+      <div class="opts">
+        <button class="opt" data-correct="1" onclick="ans(this,'qz-cc1','fb-cc1',true,'נכון! הגברת גזי החממה (CO2 מפעילות אדם) גורמת לאפקט חממה מוגבר, עלייה בטמפרטורות, והמסת קרחונים. זוהי אחת ההוכחות הברורות ביותר לשינוי האקלים.')">א. התחממות האטמוספרה מהגברת אפקט החממה</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cc1','fb-cc1',false,'לא נכון. אלבדו הוא יחס החזרת קרינה. עלייה באלבדו דווקא תקרר את כדור הארץ – הפוך!')">ב. עלייה באחוזי האלבדו בכדור הארץ</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cc1','fb-cc1',false,'גזי מזגנים (פראונים/CFC) פוגעים בשכבת האוזון – זו בעיה סביבתית אחרת, לא הגורם לחימום ולהמסת קרחונים.')">ג. גזי מזגנים ופראונים</button>
+        <button class="opt" data-correct="0" onclick="ans(this,'qz-cc1','fb-cc1',false,'חשוב לדעת: חור באוזון לא שווה אפקט חממה. חור האוזון לא גורם ישירות להמסת קרחונים. אלו שתי בעיות נפרדות!')">ד. הגדלת החור בשכבת האוזון</button>
+      </div>
+      <div class="feedback" id="fb-cc1"></div>
+      <button class="btn" id="btn-cc-next" style="display:none" onclick="goTo('s-quiz')">עבור למבדק הסיכום! 📝</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ FINAL QUIZ -->
+<div class="section" id="s-quiz">
+  <div class="card">
+    <h2>📝 מבדק סיכום</h2>
+    <p>8 שאלות על כל הנושאים שלמדנו. ענו על כולן ואז לחצו "הצג ציון". בהצלחה! 💪</p>
+    <div id="score-area" style="display:none">
+      <div class="score-wrap">
+        <div class="score-ring" id="scoreRing">
+          <div class="score-inner">
+            <div class="score-num" id="scoreNum">–</div>
+            <div class="score-sub">מתוך 8</div>
+          </div>
+        </div>
+        <h3 id="scoreMsg" style="margin-bottom:16px"></h3>
+        <button class="btn" onclick="resetQuiz()">נסה שוב 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fq-wrap">
+
+    <div class="quiz-box" id="fq1">
+      <div class="quiz-label">שאלה 1/8</div>
+      <div class="q-text">בכדור הארץ ישנה חלוקה בלתי שווה של קרינת שמש באזורים השונים. כתוצאה מכך:</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq1','ffb1',false,'היום והלילה נוצרים מסיבוב כדור הארץ סביב צירו – לא מחלוקת הקרינה.')">א. נוצרים היום והלילה</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq1','ffb1',true,'נכון! החלוקה הבלתי שווה של קרינת השמש (הרבה קרינה בטרופים, מעט בקטבים) יוצרת את רצועות האקלים השונות.')">ב. נוצרות רצועות אקלים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq1','ffb1',false,'עננות נוצרת מלחות ותנועת אוויר – לא ישירות מחלוקת הקרינה.')">ג. נוצרת עננות</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq1','ffb1',false,'משקעים הם תוצאה עקיפה – לא הישירה ביותר.')">ד. נוצרים המשקעים</button>
+      </div>
+      <div class="feedback" id="ffb1"></div>
+    </div>
+
+    <div class="quiz-box" id="fq2">
+      <div class="quiz-label">שאלה 2/8</div>
+      <div class="q-text">קרינת השמש היא הגורם העיקרי ל:</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq2','ffb2',false,'ההתחממות הגלובלית נגרמת מגזי חממה שפולטת פעילות האדם, לא ישירות מקרינת השמש.')">א. תהליך ההתחממות הגלובלי</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq2','ffb2',false,'מחלות סרטן קשורות לקרינת UV שעוברת בגלל חור האוזון, לא לקרינת שמש ישירה.')">ב. הגברת זיהום ומחלות סרטן</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq2','ffb2',false,'חור האוזון נגרם מגזי CFC (פראונים), לא ישירות מקרינת השמש.')">ג. היווצרות החור בשכבת האוזון</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq2','ffb2',true,'מצוין! קרינת השמש היא המקור האנרגטי לכל תהליכי מזג האוויר: מחממת פני שטח, יוצרת הבדלי טמפרטורה, מניעה תנועות אוויר, רוחות, מחזור מים וגשמים.')">ד. כל תהליכי מזג האוויר והיווצרות תנועות אוויר</button>
+      </div>
+      <div class="feedback" id="ffb2"></div>
+    </div>
+
+    <div class="quiz-box" id="fq3">
+      <div class="quiz-label">שאלה 3/8</div>
+      <div class="q-text">מהו ההבדל בין תופעות מזג אוויר לבין אקלים?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq3','ffb3',false,'גם אקלים ניתן להציג בסמפרים (מספרים) – לא ההבדל הנכון.')">א. תופעות מזג אוויר הן הנתונים שאפשר להציג בעזרת סמפרים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq3','ffb3',false,'ממש לא! מזג אוויר ואקלים הם מושגים שונים לחלוטין.')">ב. תופעות מזג אוויר ואקלים הן מילים נרדפות</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq3','ffb3',true,'נכון! אקלים = ממוצע רב-שנתי (30 שנה ומעלה) של תופעות מזג האוויר. היום גשום = מזג אוויר. בישראל חורף גשום בממוצע = אקלים.')">ג. תופעות אקלים הן הממוצע הרב שנתי של תופעות מזג האוויר</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq3','ffb3',false,'סערות ותופעות חריגות הן בדיוק תופעות מזג אוויר – לא אקלים!')">ד. תופעות האקלים מציגות סערות עזות ותופעות חריגות</button>
+      </div>
+      <div class="feedback" id="ffb3"></div>
+    </div>
+
+    <div class="quiz-box" id="fq4">
+      <div class="quiz-label">שאלה 4/8</div>
+      <div class="q-text">רצועות האקלים הכלל עולמיות אינן רצופות. הסיבה לכך היא:</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq4','ffb4',false,'סופות הן תופעת מזג אוויר – לא הסיבה לאי-רציפות רצועות האקלים.')">א. תופעות של סופות המתרחשות בעולם</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq4','ffb4',false,'אפקט החממה הוא שינוי גלובלי מתמשך, לא הגורם לאי-רציפות.')">ב. אפקט החממה המתגבר</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq4','ffb4',true,'נכון! גורמים מקומיים כמו גובה, קרבה לים, זרמי ים וצל גשם שוברים את הרצף הצפוי. לדוגמה: נורווגיה בקווי רוחב קיצוניים אך חמה לאורך החוף בגלל זרם הגולף!')">ג. השפעת הגורמים המקומיים על מאפייני האקלים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq4','ffb4',false,'לא נכון – רק תשובה ג נכונה.')">ד. כול התשובות נכונות</button>
+      </div>
+      <div class="feedback" id="ffb4"></div>
+    </div>
+
+    <div class="quiz-box" id="fq5">
+      <div class="quiz-label">שאלה 5/8</div>
+      <div class="q-text">סמן את ההיגד הנכון לגבי קרינת השמש בכדור הארץ:</div>
+      <div class="opts">
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq5','ffb5',true,'נכון! בגלל ציר הנטייה של כדור הארץ, השמש הגבוהה זזה לאורך השנה בין חוג הסרטן (23.5 מעלות צפון) בקיץ הצפוני לבין חוג הגדי (23.5 מעלות דרום) בחורף הצפוני.')">א. מרבית הקרינה נעה לאורך השנה בין חוג הסרטן לחוג הגדי</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq5','ffb5',false,'קרינת השמש גבוהה בקו המשווה, אך היא זזה לאורך השנה ולא נשארת שם בלבד.')">ב. מרבית הקרינה מצויה בקו המשווה (0°) בלבד</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq5','ffb5',false,'לא נכון. קרינת השמש מחולקת בצורה לא שווה – הקטבים מקבלים הרבה פחות.')">ג. מרבית הקרינה נחלקת באופן שווה בין קווי הרוחב</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq5','ffb5',false,'כול השנה בקבע – לא מדויק. בחורף הצפוני הקרינה המרבית היא דרומית מקו המשווה – כלומר היא זזה.')">ד. מרבית הקרינה מצויה כול השנה (קבוע) בין חוג הסרטן לחוג הגדי</button>
+      </div>
+      <div class="feedback" id="ffb5"></div>
+    </div>
+
+    <div class="quiz-box" id="fq6">
+      <div class="quiz-label">שאלה 6/8</div>
+      <div class="q-text">עליית אוויר ויצירת עננים היא תוצאה של:</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq6','ffb6',false,'תכולת אדי מים היא תנאי הכרחי לעננים, אבל לא הסיבה לעלייה עצמה.')">א. כמות תכולת אדי המים ומצב רוויה של האוויר</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq6','ffb6',false,'צניחת אוויר ב-20° עד 30° דוחקת אוויר לצדדים – זה יוצר אזורים יבשים כמו מדבריות, לא עננים!')">ב. צניחת אוויר בין קווי הרוחב 20-30 ודחיקת האוויר החם לצדדים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq6','ffb6',false,'התקררות פני הקרקע בלילה גורמת לערפל – לא לעלייה של אוויר ויצירת עננים.')">ג. התקררות פני הקרקע במשך הלילה ותהליך התעבות</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq6','ffb6',true,'מצוין! שלושה מנגנונים לעלייה ויצירת עננים: התחממות פני שטח, מכשול הר, והתכנסות אוויר לשקע. כולם נכונים!')">ד. התחממות פני השטח, התרוממות ממכשול הר, או התכנסות אוויר לשקע</button>
+      </div>
+      <div class="feedback" id="ffb6"></div>
+    </div>
+
+    <div class="quiz-box" id="fq7">
+      <div class="quiz-label">שאלה 7/8</div>
+      <div class="q-text">מהו ההסבר לתפרוסת הטמפרטורה בימים ובאוקיינוסים בעולם (טרופים חמים, קטבים קרים)?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq7','ffb7',false,'אפקט החממה מחמם בהדרגה, אבל לא מסביר את התבנית הגיאוגרפית של למה הטרופים חמים והקטבים קרים.')">א. אפקט החממה גורם להתחממות המים</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq7','ffb7',true,'נכון! קרינת השמש מתפזרת באופן לא אחיד: הטרופים קרובים לניצבות ומקבלים יותר קרינה ולכן חמים. הקטבים מקבלים קרינה בזווית שטוחה ולכן קרים. אותה סיבה שמסבירה את רצועות האקלים ביבשה!')">ב. קרינת השמש מתפזרת באופן לא אחיד בין הרחבים השונים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq7','ffb7',false,'גורמים מקומיים משנים טמפרטורה מקומית, אבל לא מסבירים את התבנית הגלובלית.')">ג. גורמים מקומיים הקובעים את האקלים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq7','ffb7',false,'הפשרת קרחונים היא תוצאה של שינוי אקלים, לא גורם לתפרוסת הטמפרטורה בימים.')">ד. הפשרת קרחונים באזורי הקטבים</button>
+      </div>
+      <div class="feedback" id="ffb7"></div>
+    </div>
+
+    <div class="quiz-box" id="fq8">
+      <div class="quiz-label">שאלה 8/8 – שאלת חשיבה</div>
+      <div class="q-text">בעין גדי הנמצאת בבקעת הירדן (<strong>ממזרח</strong> להרי יהודה) – חם כל השנה וכמות המשקעים נמוכה מאוד. מהו הגורם?</div>
+      <div class="opts">
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq8','ffb8',false,'קו רוחב – עין גדי ותל אביב באותו קו רוחב בערך, אבל האקלים שונה לחלוטין. חייב להיות גורם מקומי.')">א. גורם עולמי: קו רוחב</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq8','ffb8',false,'זרמי ים – בקעת הירדן רחוקה מהים ומוסתרת מאחורי הרים.')">ב. גורם מקומי: זרמי ים נפגשים</button>
+        <button class="opt" data-correct="0" onclick="fAns(this,'fq8','ffb8',false,'גובה טופוגרפי – עין גדי בבקעת הירדן נמצאת מתחת לפני הים. גובה נמוך מסביר חום, אבל לא את מחסור הגשמים.')">ג. גורם מקומי: גובה טופוגרפי</button>
+        <button class="opt" data-correct="1" onclick="fAns(this,'fq8','ffb8',true,'מצוין! עין גדי נמצאת בצל הגשם של הרי יהודה. האוויר הלח ממערב מוריד גשם בצד המערבי כמו ירושלים ובית שמש. כשהאוויר יורד למזרח הוא כבר יבש ומתחמם עוד. לכן עין גדי יבשה וחמה!')">ד. גורם מקומי: אזור צל גשם</button>
+      </div>
+      <div class="feedback" id="ffb8"></div>
+    </div>
+
+    <div style="text-align:center;margin:28px 0">
+      <button class="btn" onclick="showScore()" id="btn-score">הצג את הציון שלי! 🏆</button>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ===================== NAVIGATION =====================
+const sections = ['s-intro','s-zones','s-clim','s-air','s-local','s-change','s-quiz'];
+const visited = new Set(['s-intro']);
+
+function goTo(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', sections[i] === id);
+  });
+  visited.add(id);
+  updateProg();
+  window.scrollTo(0,0);
+  if (id === 's-clim' && !window.chartInited) initChart();
+}
+
+function updateProg() {
+  const p = Math.round(visited.size / sections.length * 100);
+  document.getElementById('progFill').style.width = p + '%';
+  document.getElementById('progTxt').textContent = p + '%';
+}
+
+// ===================== CLIMATE ZONE TOGGLE =====================
+function toggleDetail(id) {
+  document.querySelectorAll('.cz-detail').forEach(d => {
+    if (d.id !== id) d.classList.remove('open');
+  });
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ===================== PRACTICE QUIZ =====================
+const answered = {};
+
+function ans(btn, qId, fbId, correct, explanation) {
+  if (answered[qId]) return;
+  answered[qId] = true;
+
+  btn.closest('.opts').querySelectorAll('.opt').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.correct === '1') b.classList.add('show-correct');
+  });
+  btn.classList.remove('show-correct');
+  btn.classList.add(correct ? 'correct' : 'wrong');
+
+  const fb = document.getElementById(fbId);
+  fb.className = 'feedback show ' + (correct ? 'fb-ok' : 'fb-err');
+  fb.innerHTML = `<div class="fb-icon">${correct ? '✅' : '❌'}</div>
+    <div class="fb-title">${correct ? 'כל הכבוד! תשובה נכונה!' : 'לא מדויק'}</div>
+    <div class="fb-text">${explanation}</div>`;
+
+  // show next-section buttons after last question in each section
+  const nextMap = {
+    'qz-cz3': 'btn-cz-next',
+    'qz-cl2': 'btn-cl-next',
+    'qz-ac1': 'btn-ac-next',
+    'qz-lf2': 'btn-lf-next',
+    'qz-cc1': 'btn-cc-next'
+  };
+  if (nextMap[qId]) document.getElementById(nextMap[qId]).style.display = 'inline-block';
+}
+
+// ===================== FINAL QUIZ =====================
+let fScore = 0;
+const fAnswered = {};
+
+function fAns(btn, qId, fbId, correct, explanation) {
+  if (fAnswered[qId]) return;
+  fAnswered[qId] = true;
+  if (correct) fScore++;
+
+  btn.closest('.opts').querySelectorAll('.opt').forEach(b => {
+    b.disabled = true;
+    if (b.dataset.correct === '1') b.classList.add('show-correct');
+  });
+  btn.classList.remove('show-correct');
+  btn.classList.add(correct ? 'correct' : 'wrong');
+
+  const fb = document.getElementById(fbId);
+  fb.className = 'feedback show ' + (correct ? 'fb-ok' : 'fb-err');
+  fb.innerHTML = `<div class="fb-icon">${correct ? '✅' : '❌'}</div>
+    <div class="fb-title">${correct ? 'נכון!' : 'לא נכון'}</div>
+    <div class="fb-text">${explanation}</div>`;
+}
+
+function showScore() {
+  const total = 8;
+  const pct = Math.round(fScore / total * 100);
+  const ring = document.getElementById('scoreRing');
+  ring.style.setProperty('--p', pct + '%');
+  document.getElementById('scoreNum').textContent = fScore;
+  let msg = fScore >= 7 ? '🏆 מצוין! שליטה מעולה בחומר!'
+          : fScore >= 5 ? '👍 טוב! עוד קצת תרגול ותהיו מושלמים'
+          : fScore >= 4 ? '📚 לא רע! חזרו על הנושאים שהתקשיתם בהם'
+          : '💪 חזרו ללמוד את החומר – אתם יכולים!';
+  document.getElementById('scoreMsg').textContent = msg + ` (${pct}%)`;
+  document.getElementById('score-area').style.display = 'block';
+  document.getElementById('btn-score').style.display = 'none';
+  document.getElementById('score-area').scrollIntoView({behavior:'smooth'});
+}
+
+function resetQuiz() {
+  fScore = 0;
+  ['fq1','fq2','fq3','fq4','fq5','fq6','fq7','fq8'].forEach(id => {
+    delete fAnswered[id];
+    const box = document.getElementById(id);
+    box.querySelectorAll('.opt').forEach(b => {
+      b.disabled = false;
+      b.classList.remove('correct','wrong','show-correct');
+    });
+    const fbId = 'f' + id.replace('fq','fb');
+    const fb = document.getElementById('ffb' + id.replace('fq',''));
+    if (fb) { fb.className = 'feedback'; fb.innerHTML = ''; }
+  });
+  document.getElementById('score-area').style.display = 'none';
+  document.getElementById('btn-score').style.display = 'inline-block';
+  window.scrollTo(0,0);
+}
+
+// ===================== CLIMATOGRAPH =====================
+const months = ['ינו','פבר','מרץ','אפר','מאי','יוני','יולי','אוג','ספט','אוק','נוב','דצמ'];
+const cities = {
+  london: {
+    label:'לונדון, בריטניה', desc:'<strong>לונדון, בריטניה</strong> – אקלים ממוזג | 4 עונות ברורות',
+    pr:[55,40,37,37,46,45,42,50,49,57,64,55], tmp:[4,4,7,9,13,16,18,18,15,11,7,5],
+    s:['~600 מ"מ','כל השנה','18°C (יולי)','3-4°C (ינואר)','14°','ממוזג','4 עונות']
+  },
+  manaus: {
+    label:'מנאוס, ברזיל', desc:'<strong>מנאוס, ברזיל</strong> – אקלים טרופי | גשמי כל השנה',
+    pr:[260,280,295,300,210,90,55,50,75,140,170,230], tmp:[27,27,27,27,27,27,27,28,29,29,28,28],
+    s:['~2,000 מ"מ','ינואר-אפריל','29°C','25°C','2°','טרופי','1-2 עונות']
+  },
+  gothab: {
+    label:'גוטהוב, גרנלנד', desc:'<strong>גוטהוב, גרנלנד</strong> – אקלים קוטבי/תת-קוטבי',
+    pr:[48,40,50,40,32,42,55,68,68,70,65,55], tmp:[-9,-8,-7,-3,1,4,7,7,3,-2,-5,-7],
+    s:['~540 מ"מ','קיץ (יולי-אוגוסט)','7°C','-9°C','17°','קוטבי/תת-קוטבי','2 עונות']
+  },
+  cairo: {
+    label:'קהיר, מצרים', desc:'<strong>קהיר, מצרים</strong> – אקלים מדברי | יבש כל השנה',
+    pr:[5,3,2,1,0,0,0,0,0,1,5,8], tmp:[14,15,18,21,25,28,29,29,27,24,20,16],
+    s:['~30 מ"מ','מעט בחורף בלבד','29°C','14°C','16°','מדברי (סובטרופי-מדברי)','2 עונות']
+  }
+};
+const statKeys = ['s-precip','s-rainy','s-hot','s-cold','s-range','s-type','s-seasons'];
+
+let climChart = null;
+window.chartInited = false;
+
+function initChart() {
+  window.chartInited = true;
+  buildChart('london');
+}
+
+function showCity(key, btn) {
+  document.querySelectorAll('.city-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const c = cities[key];
+  document.getElementById('city-desc-box').innerHTML = c.desc;
+  document.getElementById('cityCol').textContent = c.label.split(',')[0];
+  statKeys.forEach((id, i) => document.getElementById(id).textContent = c.s[i]);
+  buildChart(key);
+}
+
+function buildChart(key) {
+  const c = cities[key];
+  if (climChart) climChart.destroy();
+  const ctx = document.getElementById('climChart').getContext('2d');
+  climChart = new Chart(ctx, {
+    data: {
+      labels: months,
+      datasets: [
+        { type:'bar',  label:'משקעים (מ"מ)', data:c.pr, backgroundColor:'rgba(79,172,254,.6)', borderColor:'rgba(79,172,254,1)', borderWidth:1, yAxisID:'yp' },
+        { type:'line', label:'טמפרטורה (°C)', data:c.tmp, borderColor:'#e63946', backgroundColor:'rgba(230,57,70,.1)', borderWidth:3, pointBackgroundColor:'#e63946', pointRadius:5, tension:.4, yAxisID:'yt' }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{ labels:{ color:'#e0e0e0' }},
+        title:{ display:true, text:c.label, color:'#f4a261', font:{size:13} }
+      },
+      scales: {
+        yp:{ type:'linear', position:'right', title:{display:true,text:'משקעים (מ"מ)',color:'#4facfe'}, ticks:{color:'#4facfe'}, grid:{color:'rgba(255,255,255,.05)'} },
+        yt:{ type:'linear', position:'left',  title:{display:true,text:'טמפרטורה (°C)',color:'#e63946'}, ticks:{color:'#e63946'}, grid:{color:'rgba(255,255,255,.05)'} },
+        x:{ ticks:{color:'#e0e0e0'}, grid:{color:'rgba(255,255,255,.05)'} }
+      }
+    }
+  });
+}
+
+updateProg();
+</script>
+</body>
+</html>
